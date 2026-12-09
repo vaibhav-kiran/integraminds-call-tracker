@@ -45,15 +45,20 @@ export async function endCall(callId: string): Promise<Call> {
   const call = (await db.calls.get(callId))!;
   const candidate = (await db.candidates.get(call.candidateId))!;
   const endedAt = Date.now();
-  const micPath = settings.recordingMode === "B" ? ((await recorder.stop(callId)) ?? call.recordingFile) : undefined;
+  const mic = settings.recordingMode === "B" ? await recorder.stop(callId) : undefined;
+  let micPath = mic?.path ?? (settings.recordingMode === "B" ? call.recordingFile : undefined);
   if (micPath) await db.calls.update(callId, { recordingFile: micPath });
   const durationS = await phone.outcome(candidate.phone, call.startedAt);
   const connected = durationS >= SCORING.minConnectedSeconds;
+  // Android handed the app silence for most of the live call: nothing worth transcribing.
+  const audioBlocked = connected && !!mic?.path && mic.silentS >= durationS * 0.6;
+  if (audioBlocked) micPath = undefined;
   const update: Partial<Call> = {
     durationS,
     outcome: connected ? "connected" : "not_connected",
     recordingFile: connected ? call.recordingFile : undefined,
     connectedAt: connected ? endedAt - durationS * 1000 : undefined,
+    audioBlocked: audioBlocked || undefined,
   };
   if (connected && micPath) update.recordingFile = micPath;
   if (connected && settings.recordingMode === "A") {

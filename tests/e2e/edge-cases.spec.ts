@@ -96,3 +96,16 @@ test("call with no question markers still produces an evaluation", async ({ page
     await expect(page.locator(`#f-${id}`)).toHaveValue("Not discussed");
   }
 });
+
+test("call where Android silenced the microphone says so and goes On Hold", async ({ page }) => {
+  await setup(page);
+  await page.getByRole("link", { name: /Ravi Kumar/ }).click();
+  await page.evaluate(() => {
+    localStorage.setItem("fake:callSeconds", "120");
+    localStorage.setItem("fake:silentSeconds", "110");
+  });
+  await callAndAnswer(page, ["What is your notice period?"], true);
+  await expect(page.getByText(/Android gave the app silence during this call/)).toBeVisible();
+  await expect(page.getByLabel("Call recording")).toBeHidden();
+  await expect(overallRing(page)).toBeHidden();
+});

@@ -4,6 +4,7 @@ import android.Manifest
 import android.content.Intent
 import android.media.MediaMetadataRetriever
 import android.net.Uri
+import android.provider.Settings
 import androidx.activity.result.ActivityResult
 import androidx.documentfile.provider.DocumentFile
 import com.getcapacitor.JSObject
@@ -59,8 +60,29 @@ class RecorderPlugin : Plugin() {
         Thread {
             if (wasRunning) done.await(5, TimeUnit.SECONDS)
             val ok = path != null && File(context.filesDir, path).length() > 1024
-            call.resolve(if (ok) JSObject().put("path", path) else JSObject())
+            val result = JSObject().put("silentS", RecorderService.lastSilentSeconds).put("source", RecorderService.lastSource)
+            call.resolve(if (ok) result.put("path", path) else result)
         }.start()
+    }
+
+    @PluginMethod
+    fun callAudioAccess(call: PluginCall) {
+        call.resolve(JSObject().put("enabled", CallAudioService.enabled(context)))
+    }
+
+    @PluginMethod
+    fun openCallAudioSettings(call: PluginCall) {
+        val intent = Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        context.startActivity(intent)
+        call.resolve()
+    }
+
+    @PluginMethod
+    fun openAppInfo(call: PluginCall) {
+        val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}"))
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        context.startActivity(intent)
+        call.resolve()
     }
 
     @PluginMethod

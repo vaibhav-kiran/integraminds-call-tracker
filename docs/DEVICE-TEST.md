@@ -15,7 +15,10 @@ Phone model / Android version: ____________  Date: ________  Tester: ________
 ## Calling (Mode B, speakerphone)
 - [ ] First Call shows the explanation, then Android asks for phone, call log, microphone and notification permissions.
 - [ ] Call goes out from your SIM; the candidate sees your number; speaker turns on.
-- [ ] "Recording call on speaker" notification shows during the call.
+- [ ] Settings › Recording shows "Call audio access: Off". Turn on works (on Android 13+ you may need App info › ⋮ › Allow restricted settings first) and it then shows "On".
+- [ ] "Recording this screening call" notification shows during the call.
+- [ ] After the call the recording plays back with BOTH voices audible. If the result says "Android gave the app silence", note the phone model and whether Call audio access was on.
+- [ ] A call made from the normal dialer (not the app) is NOT recorded.
 - [ ] Switch back to the app during the call; tap questions as you ask them.
 - [ ] Hang up: the app ends the call by itself (or tap End call), progress shows, then the form fills.
 - [ ] The audio player plays the recording; the transcript is readable (English and Hindi-English).

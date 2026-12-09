@@ -10,7 +10,7 @@ const TEXT: Record<string, { title: string; body: string }> = {
   },
   record: {
     title: "Recording on speaker",
-    body: "In speakerphone mode the app turns on the speaker and records the microphone while the call runs. Android will ask for microphone and notification access. Tell the candidate the call is recorded.",
+    body: "In speakerphone mode the app turns on the speaker and records the microphone while the call runs. Only calls you start from this app are recorded. Android will ask for microphone and notification access; on most phones also turn on Call audio access in Settings › Recording, or Android records silence once the call connects. Tell the candidate the call is recorded.",
   },
 };
 

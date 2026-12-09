@@ -11,6 +11,7 @@ object AudioDecoder {
     private const val TARGET_RATE = 16_000
 
     fun decode(file: File, onProgress: (Int) -> Unit): FloatArray {
+        readOwnWav(file)?.let { onProgress(100); return it }
         val extractor = MediaExtractor()
         try {
             extractor.setDataSource(file.absolutePath)
@@ -18,6 +19,19 @@ object AudioDecoder {
         } finally {
             extractor.release()
         }
+    }
+
+    /** The app's own recordings: 44-byte header, 16 kHz mono 16-bit PCM. Anything else goes through MediaCodec. */
+    private fun readOwnWav(file: File): FloatArray? {
+        if (!file.name.endsWith(".wav") || file.length() < 44) return null
+        val bytes = file.readBytes()
+        val buf = java.nio.ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)
+        val ok = String(bytes, 0, 4) == "RIFF" && String(bytes, 8, 4) == "WAVE" && String(bytes, 36, 4) == "data" &&
+            buf.getShort(20).toInt() == 1 && buf.getShort(22).toInt() == 1 && buf.getInt(24) == TARGET_RATE && buf.getShort(34).toInt() == 16
+        if (!ok) return null
+        val n = (bytes.size - 44) / 2
+        buf.position(44)
+        return FloatArray(n) { buf.short / 32768f }
     }
 
     private fun decodeWith(extractor: MediaExtractor, onProgress: (Int) -> Unit): FloatArray {

@@ -1,5 +1,5 @@
 import { Download, Plus, Trash2, Upload } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { DEFAULT_QUESTIONS, WHISPER_MODELS } from "../../config";
 import { FIELDS, type FieldKey } from "../../core/types";
 import { downloadModel, isNative, recorder } from "../../native";
@@ -23,6 +23,40 @@ const RECORDER_HELP: [string, string][] = [
   ["Vivo", "Phone app › Settings › Call recording › Auto record all calls. Files: Record/Call."],
   ["OnePlus", "Phone app › ⋮ › Settings › Call recording › Auto record calls. Files: Recordings/Call Recordings (or Music/Recordings)."],
 ];
+
+function CallAudioCard() {
+  const [enabled, setEnabled] = useState<boolean>();
+  useEffect(() => {
+    const check = () => void recorder.callAudioAccess().then(setEnabled, () => setEnabled(false));
+    check();
+    const onVisible = () => document.visibilityState === "visible" && check();
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
+  }, []);
+  return (
+    <Card className="space-y-3">
+      <p className="text-sm">
+        Call audio access: <span className="font-medium">{enabled === undefined ? "Checking…" : enabled ? "On" : "Off"}</span>
+      </p>
+      <p className="text-sm text-muted">
+        Most phones give apps silence once a call connects. Turning this on lets Screening Desk keep recording the calls you start from the app. It records nothing else and never reads your screen.
+      </p>
+      {!enabled && (
+        <>
+          <ol className="list-decimal space-y-1 pl-5 text-sm">
+            <li>Tap <span className="font-medium">Turn on</span>, open <span className="font-medium">Installed apps</span> (or Downloaded apps), choose <span className="font-medium">Screening Desk call audio</span> and switch it on.</li>
+            <li>If the switch is greyed out: tap <span className="font-medium">App info</span> › ⋮ (top right) › <span className="font-medium">Allow restricted settings</span>, then try again.</li>
+          </ol>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="secondary" disabled={!isNative} onClick={() => void recorder.openCallAudioSettings()}>Turn on</Button>
+            <Button variant="ghost" disabled={!isNative} onClick={() => void recorder.openAppInfo()}>App info</Button>
+          </div>
+          {!isNative && <p className="text-xs text-muted">Works in the Android app.</p>}
+        </>
+      )}
+    </Card>
+  );
+}
 
 function Choice<T extends string>({ name, value, options, onChange }: { name: string; value: T; options: [T, string, string?][]; onChange: (v: T) => void }) {
   return (
@@ -71,10 +105,11 @@ export function SettingsScreen() {
             value={s.recordingMode}
             onChange={(v) => saveSettings({ recordingMode: v })}
             options={[
-              ["A", "Phone's own call recorder", "Best quality. Turn on auto call recording in your dialer, then choose its folder below."],
-              ["B", "Speakerphone", "Works on every phone. The app turns on speaker and records the microphone."],
+              ["B", "Speakerphone (this app)", "Records only the calls you start here. The app turns on speaker and records the microphone."],
+              ["A", "Phone's own call recorder", "Tap Record on the call screen for screening calls (or use auto record), then choose its folder below."],
             ]}
           />
+          {s.recordingMode === "B" && <CallAudioCard />}
           {s.recordingMode === "A" && (
             <Card className="space-y-3">
               <p className="text-sm">Recorder folder: <span className="font-medium">{s.recorderFolder?.name ?? "Not chosen"}</span></p>

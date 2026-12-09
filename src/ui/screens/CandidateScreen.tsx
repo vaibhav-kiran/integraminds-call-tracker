@@ -207,7 +207,11 @@ function CallResult({ call, e }: { call: Call; e?: Evaluation }) {
         {src && <audio controls src={src} className="w-full" aria-label="Call recording" />}
         {call.outcome === "connected" && !call.recordingFile && (
           <div className="space-y-2">
-            <p className="text-sm">No recording was found for this call.</p>
+            <p className="text-sm">
+              {call.audioBlocked
+                ? "Android gave the app silence during this call, so nothing was recorded. Turn on Call audio access in Settings › Recording, then call again."
+                : "No recording was found for this call."}
+            </p>
             <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border border-line px-5 text-sm font-medium hover:bg-soft">
               <Paperclip className="size-4" /> Attach recording
               <input

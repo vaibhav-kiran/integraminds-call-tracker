@@ -41,3 +41,5 @@
 - Next: real phone with a SIM (`docs/DEVICE-TEST.md`), especially Mode A recorder folders and Mode B audio quality.
 - Manual add: Candidates tab › Add opens a form (name and phone required), same duplicate check as upload.
 - The base speech model (ggml-base.bin, 142 MB) now ships inside the APK as an uncompressed asset; `scripts/fetch-model.sh` downloads it and checks its SHA-256 before the Gradle build (CI runs it). whisper.cpp reads it straight from the APK through a custom loader, so the phone never stores a second copy. APK is ~160 MB. Verified on a fresh install in airplane mode: both test clips transcribed with no download. tiny/small still download on demand.
+- Call audio fix (user reported silent recordings): accessibility service + source fallback, see DECISIONS. Verified on the emulator: service binds, recorder picks voice_recognition when it is on, WAV records and transcribes through the new direct WAV path. Needs a real phone to confirm the call audio itself is captured.
+

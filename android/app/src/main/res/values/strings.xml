@@ -4,4 +4,6 @@
     <string name="title_activity_main">Screening Desk</string>
     <string name="package_name">in.integraminds.screener</string>
     <string name="custom_url_scheme">in.integraminds.screener</string>
+    <string name="call_audio_label">Screening Desk call audio</string>
+    <string name="call_audio_description">Lets Screening Desk keep recording the microphone during calls you start from the app. It records only those calls, never reads your screen, and stores audio on this phone.</string>
 </resources>

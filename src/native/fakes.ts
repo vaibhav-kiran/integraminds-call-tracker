@@ -2,6 +2,7 @@ import type { Call, FieldKey, Question, Segment } from "../core/types";
 import { saveFile } from "../services/storage";
 
 export const FAKE_SECONDS_KEY = "fake:callSeconds";
+export const FAKE_SILENT_KEY = "fake:silentSeconds";
 export const FAKE_NO_RECORDING_KEY = "fake:noRecording";
 
 const FAKE_ANSWERS: Partial<Record<FieldKey, string>> = {

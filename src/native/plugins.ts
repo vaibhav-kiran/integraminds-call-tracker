@@ -12,7 +12,10 @@ interface CallPlugin {
 
 interface RecorderPlugin {
   start(o: { path: string }): Promise<{ startedAt: number }>;
-  stop(): Promise<{ path?: string }>;
+  stop(): Promise<{ path?: string; silentS?: number; source?: string }>;
+  callAudioAccess(): Promise<{ enabled: boolean }>;
+  openCallAudioSettings(): Promise<void>;
+  openAppInfo(): Promise<void>;
   pickFolder(): Promise<{ uri: string; name: string }>;
   findRecording(o: { folder: string; since: number; until: number; path: string }): Promise<{ path?: string; startedAt?: number }>;
   requestPermissions(o: { permissions: ("microphone" | "notifications")[] }): Promise<Perms<"microphone" | "notifications">>;

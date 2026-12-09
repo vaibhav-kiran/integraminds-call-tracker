@@ -85,6 +85,8 @@ export interface Call {
   outcome?: "connected" | "not_connected";
   recordingFile?: string;
   recordingStartedAt?: number;
+  /** Android gave the app silence for most of the call. */
+  audioBlocked?: boolean;
   markers: Marker[];
   notes: string;
   transcript?: { segments: Segment[] };
