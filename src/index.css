@@ -1,0 +1,74 @@
+@import "tailwindcss";
+@import "@fontsource/sora/400.css";
+@import "@fontsource/sora/600.css";
+@import "@fontsource/poppins/400.css";
+@import "@fontsource/poppins/500.css";
+@import "@fontsource/poppins/600.css";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: "Poppins", system-ui, sans-serif;
+  --font-display: "Sora", system-ui, sans-serif;
+  --color-bg: var(--bg);
+  --color-card: var(--card);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-on-ink: var(--on-ink);
+  --color-soft: var(--soft);
+}
+
+:root {
+  --bg: #f4f6f3;
+  --card: #ffffff;
+  --line: #e2e8e4;
+  --ink: #0c1f1b;
+  --muted: #5e706a;
+  --on-ink: #ffffff;
+  --soft: #eaefeb;
+  --accent: linear-gradient(135deg, #9be3b0, #2bb3a3);
+  color-scheme: light;
+}
+
+.dark {
+  --bg: #0b1714;
+  --card: #12221e;
+  --line: #22372f;
+  --ink: #e6efea;
+  --muted: #9bb0a8;
+  --on-ink: #0c1f1b;
+  --soft: #1a2c27;
+  color-scheme: dark;
+}
+
+body {
+  @apply bg-bg text-ink font-sans antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+h1, h2, h3 {
+  @apply font-display font-semibold tracking-tight;
+}
+
+:focus-visible {
+  outline: 2px solid #1f8f82;
+  outline-offset: 2px;
+}
+
+.dark :focus-visible {
+  outline-color: #2bb3a3;
+}
+
+.bg-accent {
+  background: var(--accent);
+}
+
+.eyebrow {
+  @apply text-xs font-medium uppercase tracking-[0.14em] text-muted;
+}
+
+.field {
+  field-sizing: content;
+  @apply w-full rounded-2xl border border-line bg-card px-4 py-3 text-sm text-ink placeholder:text-muted min-h-11;
+}

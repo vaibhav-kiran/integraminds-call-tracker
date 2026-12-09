@@ -1,0 +1,30 @@
+import { registerPlugin, type PluginListenerHandle } from "@capacitor/core";
+
+type PermissionState = "granted" | "denied" | "prompt" | "prompt-with-rationale";
+type Perms<K extends string> = Record<K, PermissionState>;
+
+interface CallPlugin {
+  dial(o: { number: string; speaker: boolean }): Promise<void>;
+  lastOutgoing(o: { number: string; since: number }): Promise<{ found: boolean; date?: number; durationS?: number }>;
+  callState(): Promise<{ state: "idle" | "ringing" | "offhook" }>;
+  requestPermissions(o: { permissions: ("call" | "callLog" | "phoneState")[] }): Promise<Perms<"call" | "callLog" | "phoneState">>;
+}
+
+interface RecorderPlugin {
+  start(o: { path: string }): Promise<{ startedAt: number }>;
+  stop(): Promise<{ path?: string }>;
+  pickFolder(): Promise<{ uri: string; name: string }>;
+  findRecording(o: { folder: string; since: number; until: number; path: string }): Promise<{ path?: string; startedAt?: number }>;
+  requestPermissions(o: { permissions: ("microphone" | "notifications")[] }): Promise<Perms<"microphone" | "notifications">>;
+}
+
+interface WhisperPlugin {
+  hasModel(o: { model: string }): Promise<{ present: boolean }>;
+  downloadModel(o: { model: string }): Promise<void>;
+  transcribe(o: { path: string; model: string; language: string }): Promise<{ segments: { start: number; end: number; text: string }[] }>;
+  addListener(event: "progress", cb: (e: { stage: "download" | "decode" | "transcribe"; pct: number }) => void): Promise<PluginListenerHandle>;
+}
+
+export const Call = registerPlugin<CallPlugin>("Call");
+export const Recorder = registerPlugin<RecorderPlugin>("Recorder");
+export const Whisper = registerPlugin<WhisperPlugin>("Whisper");
