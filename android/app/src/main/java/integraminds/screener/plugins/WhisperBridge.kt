@@ -9,5 +9,5 @@ object WhisperBridge {
         System.loadLibrary("whisper_jni")
     }
 
-    external fun transcribe(model: String, audio: FloatArray, language: String, threads: Int, listener: ProgressListener): ByteArray?
+    external fun transcribe(model: String, offset: Long, length: Long, audio: FloatArray, language: String, threads: Int, listener: ProgressListener): ByteArray?
 }

@@ -1,4 +1,5 @@
 #include <jni.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include "whisper.h"
@@ -15,12 +16,48 @@ static void on_progress(struct whisper_context *ctx, struct whisper_state *state
     (*p->env)->CallVoidMethod(p->env, p->listener, p->method, progress);
 }
 
+// Reads the model from a byte range of a file, so a model stored uncompressed inside the APK loads in place.
+typedef struct {
+    FILE *file;
+    long long remaining;
+} region;
+
+static size_t region_read(void *ctx, void *output, size_t size) {
+    region *r = (region *) ctx;
+    if ((long long) size > r->remaining) size = (size_t) r->remaining;
+    size_t got = fread(output, 1, size, r->file);
+    r->remaining -= (long long) got;
+    return got;
+}
+
+static bool region_eof(void *ctx) {
+    region *r = (region *) ctx;
+    return r->remaining <= 0 || feof(r->file);
+}
+
+static void region_close(void *ctx) {
+    fclose(((region *) ctx)->file);
+}
+
+static struct whisper_context *load_model(const char *path, long long offset, long long length) {
+    FILE *file = fopen(path, "rb");
+    if (file == NULL) return NULL;
+    if (fseeko(file, (off_t) offset, SEEK_SET) != 0) {
+        fclose(file);
+        return NULL;
+    }
+    region r = {file, length};
+    struct whisper_model_loader loader = {&r, region_read, region_eof, region_close};
+    return whisper_init_with_params(&loader, whisper_context_default_params());
+}
+
 JNIEXPORT jbyteArray JNICALL
-Java_integraminds_screener_plugins_WhisperBridge_transcribe(JNIEnv *env, jobject thiz, jstring model, jfloatArray audio,
+Java_integraminds_screener_plugins_WhisperBridge_transcribe(JNIEnv *env, jobject thiz, jstring model, jlong offset, jlong length,
+                                                            jfloatArray audio,
                                                             jstring language, jint threads, jobject listener) {
     (void) thiz;
     const char *model_path = (*env)->GetStringUTFChars(env, model, NULL);
-    struct whisper_context *ctx = whisper_init_from_file_with_params(model_path, whisper_context_default_params());
+    struct whisper_context *ctx = load_model(model_path, offset, length);
     (*env)->ReleaseStringUTFChars(env, model, model_path);
     if (ctx == NULL) return NULL;
 

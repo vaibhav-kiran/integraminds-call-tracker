@@ -3,7 +3,7 @@
 Android app for Integraminds recruiters: upload candidates, call from your own SIM, record, transcribe on the phone, fill the screening form, score and rank. No paid services, no server. Spec: `Integraminds-Screening-App-Build-Spec.md`.
 
 ## Get the APK
-Push to `main` (or run the **APK** workflow by hand). Download `screening-desk-apk` from the run's artifacts. Tags `v*` also attach the APK to a GitHub Release. Add `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD` secrets to also get a signed release APK.
+Push to `main` (or run the **APK** workflow by hand). Download `screening-desk-apk` from the run's artifacts. The APK (~160 MB) includes the offline speech model, so nothing else needs downloading. For a local build run `./scripts/fetch-whisper.sh && ./scripts/fetch-model.sh` first. Tags `v*` also attach the APK to a GitHub Release. Add `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD` secrets to also get a signed release APK.
 
 ## Build locally
 Needs Node 24+, JDK 21 and the Android SDK (with NDK and CMake; Android Studio installs them).

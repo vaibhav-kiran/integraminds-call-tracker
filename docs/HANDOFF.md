@@ -39,3 +39,5 @@
 - Verified on Android 16 emulator: in-app model download, offline transcription, dial → in-call screen → auto end on hang-up → call log duration → recording attached → transcription and scores; short call → On Hold.
 - Re-run: boot an AVD, `adb install -r android/app/build/outputs/apk/debug/app-debug.apk`, forward `webview_devtools_remote_<pid>` to port 9222 and inspect at chrome://inspect.
 - Next: real phone with a SIM (`docs/DEVICE-TEST.md`), especially Mode A recorder folders and Mode B audio quality.
+- Manual add: Candidates tab › Add opens a form (name and phone required), same duplicate check as upload.
+- The base speech model (ggml-base.bin, 142 MB) now ships inside the APK as an uncompressed asset; `scripts/fetch-model.sh` downloads it and checks its SHA-256 before the Gradle build (CI runs it). whisper.cpp reads it straight from the APK through a custom loader, so the phone never stores a second copy. APK is ~160 MB. Verified on a fresh install in airplane mode: both test clips transcribed with no download. tiny/small still download on demand.

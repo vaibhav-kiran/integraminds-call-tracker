@@ -103,7 +103,7 @@ export function SettingsScreen() {
             value={s.engine}
             onChange={(v) => saveSettings({ engine: v })}
             options={[
-              ["whisper", "On this phone", "Private and offline after the model download."],
+              ["whisper", "On this phone", "Private and offline. The base model comes with the app."],
               ["groq", "Groq free tier", "Faster on older phones. Sends audio to Groq."],
             ]}
           />
@@ -112,9 +112,12 @@ export function SettingsScreen() {
               <label className="block space-y-1.5">
                 <span className="text-sm font-medium">Model size</span>
                 <select className="field" value={s.model} onChange={(e) => saveSettings({ model: e.target.value as typeof s.model })}>
-                  {Object.entries(WHISPER_MODELS).map(([k, v]) => <option key={k} value={k}>{k} · {v.mb} MB</option>)}
+                  {Object.entries(WHISPER_MODELS).map(([k, v]) => <option key={k} value={k}>{k} · {v.bundled ? "built in" : `${v.mb} MB download`}</option>)}
                 </select>
               </label>
+              {WHISPER_MODELS[s.model].bundled ? (
+                <p className="text-xs text-muted">Built into the app. Transcription works offline from the first call.</p>
+              ) : (<>
               <Button variant="secondary" disabled={!isNative || progress !== undefined} onClick={() => run(async () => {
                 setProgress(0);
                 try {
@@ -127,6 +130,7 @@ export function SettingsScreen() {
                 <Download className="size-4" /> {progress !== undefined ? `Downloading… ${Math.round(progress)}%` : "Download model now"}
               </Button>
               <p className="text-xs text-muted">The model downloads once, on first use if you skip this.</p>
+              </>)}
             </Card>
           ) : (
             <label className="block space-y-1.5">

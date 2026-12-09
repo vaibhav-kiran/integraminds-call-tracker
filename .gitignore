@@ -11,3 +11,4 @@ android/app/src/main/cpp/whisper.cpp
 *.keystore
 .DS_Store
 android/app/.cxx
+android/app/src/main/assets/models

@@ -30,7 +30,7 @@ export const CONSENT_LINE =
   "Before we start: this call is recorded for screening purposes. Is that okay with you?";
 
 export const WHISPER_MODELS = {
-  tiny: { mb: 75 },
-  base: { mb: 142 },
-  small: { mb: 466 },
+  tiny: { mb: 75, bundled: false },
+  base: { mb: 142, bundled: true },
+  small: { mb: 466, bundled: false },
 } as const;

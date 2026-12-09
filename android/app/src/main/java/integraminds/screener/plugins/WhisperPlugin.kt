@@ -15,15 +15,31 @@ class WhisperPlugin : Plugin() {
     private val models get() = File(context.filesDir, "models").apply { mkdirs() }
     private fun modelFile(name: String) = File(models, "ggml-$name.bin")
 
+    private data class ModelSource(val path: String, val offset: Long, val length: Long)
+
+    // A downloaded model wins; otherwise use the copy shipped uncompressed in the APK, read in place.
+    private fun modelSource(name: String): ModelSource? {
+        val file = modelFile(name)
+        if (file.exists()) return ModelSource(file.absolutePath, 0, file.length())
+        return try {
+            context.assets.openFd("models/ggml-$name.bin").use {
+                ModelSource(context.applicationInfo.sourceDir, it.startOffset, it.length)
+            }
+        } catch (e: Exception) {
+            null
+        }
+    }
+
     @PluginMethod
     fun hasModel(call: PluginCall) {
-        call.resolve(JSObject().put("present", modelFile(call.getString("model", "base")!!).exists()))
+        call.resolve(JSObject().put("present", modelSource(call.getString("model", "base")!!) != null))
     }
 
     @PluginMethod
     fun downloadModel(call: PluginCall) {
         val name = call.getString("model", "base")!!
         if (name !in setOf("tiny", "base", "small")) return call.reject("Unknown model $name")
+        if (modelSource(name) != null) return call.resolve()
         Thread {
             try {
                 download(name)
@@ -37,14 +53,14 @@ class WhisperPlugin : Plugin() {
     @PluginMethod
     fun transcribe(call: PluginCall) {
         val path = call.getString("path") ?: return call.reject("Missing path")
-        val model = modelFile(call.getString("model", "base")!!)
+        val name = call.getString("model", "base")!!
         val language = call.getString("language", "auto")!!
         Thread {
             try {
-                if (!model.exists()) throw IllegalStateException("Speech model is not downloaded yet.")
+                val model = modelSource(name) ?: throw IllegalStateException("Speech model is not downloaded yet.")
                 val audio = AudioDecoder.decode(File(context.filesDir, path)) { progress("decode", it) }
                 val threads = Runtime.getRuntime().availableProcessors().coerceIn(2, 6)
-                val bytes = WhisperBridge.transcribe(model.absolutePath, audio, language, threads) { progress("transcribe", it) }
+                val bytes = WhisperBridge.transcribe(model.path, model.offset, model.length, audio, language, threads) { progress("transcribe", it) }
                     ?: throw IllegalStateException("Transcription failed.")
                 val raw = String(bytes, Charsets.UTF_8)
                 val segments = JSArray()

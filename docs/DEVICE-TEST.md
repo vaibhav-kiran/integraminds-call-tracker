@@ -5,8 +5,7 @@ Phone model / Android version: ____________  Date: ________  Tester: ________
 ## Setup
 - [ ] APK installs (Install unknown apps allowed for the file manager).
 - [ ] App opens offline; fonts look right; dark mode toggle works.
-- [ ] Settings › Download model (base): progress shows and reaches 100%.
-- [ ] Turn on airplane mode after download; later transcription still works.
+- [ ] Fresh install, airplane mode on: Settings shows the base model as "built in", and a recorded call still transcribes (the model ships inside the APK).
 
 ## Jobs and upload
 - [ ] Create a job with must-have skills and minimum years.

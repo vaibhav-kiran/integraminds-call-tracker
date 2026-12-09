@@ -26,6 +26,10 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    androidResources {
+        // The bundled speech model must stay uncompressed so whisper.cpp can read it straight from the APK.
+        noCompress += "bin"
+    }
     externalNativeBuild {
         cmake { path "src/main/cpp/CMakeLists.txt" }
     }
