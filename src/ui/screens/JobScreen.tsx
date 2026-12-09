@@ -1,5 +1,5 @@
 import { useLiveQuery } from "dexie-react-hooks";
-import { MapPin, Upload } from "lucide-react";
+import { MapPin, Upload, UserPlus } from "lucide-react";
 import { useState } from "react";
 import type { Status } from "../../core/types";
 import { db } from "../../db";
@@ -12,6 +12,7 @@ import { STATUS_LABEL, StatusChip } from "../components/StatusChip";
 import { cn } from "../cn";
 import { useJobCandidates } from "../useJobCandidates";
 import { JobForm } from "./JobForm";
+import { AddCandidateDialog } from "./AddCandidateDialog";
 import { UploadDialog } from "./UploadDialog";
 
 const TABS = ["Candidates", "Ranking", "Criteria"] as const;
@@ -22,6 +23,7 @@ export function JobScreen({ jobId }: { jobId: string }) {
   const [tab, setTab] = useState<(typeof TABS)[number]>("Candidates");
   const [filter, setFilter] = useState<Status | "all">("all");
   const [uploading, setUploading] = useState(false);
+  const [adding, setAdding] = useState(false);
   const [saved, setSaved] = useState(false);
   const [saveError, setSaveError] = useState<string>();
 
@@ -56,11 +58,14 @@ export function JobScreen({ jobId }: { jobId: string }) {
                   <option key={s} value={s}>{STATUS_LABEL[s]}</option>
                 ))}
               </select>
+              <Button variant="secondary" aria-label="Add manually" onClick={() => setAdding(true)}>
+                <UserPlus className="size-4" /> Add
+              </Button>
               <Button onClick={() => setUploading(true)}>
                 <Upload className="size-4" /> Upload
               </Button>
             </div>
-            {rows?.length === 0 && <Card className="text-center text-sm text-muted">No candidates yet. Upload CSV, Excel, PDF or Word resumes.</Card>}
+            {rows?.length === 0 && <Card className="text-center text-sm text-muted">No candidates yet. Upload CSV, Excel, PDF or Word resumes, or add one manually.</Card>}
             <ul className="space-y-2">
               {visible.map(({ c, e }) => (
                 <li key={c.id}>
@@ -141,6 +146,7 @@ export function JobScreen({ jobId }: { jobId: string }) {
         )}
       </main>
       <UploadDialog jobId={job.id} open={uploading} onClose={() => setUploading(false)} />
+      <AddCandidateDialog jobId={job.id} open={adding} onClose={() => setAdding(false)} />
     </>
   );
 }

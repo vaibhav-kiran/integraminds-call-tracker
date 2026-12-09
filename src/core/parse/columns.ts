@@ -1,3 +1,4 @@
+import { findCities } from "../extract/cities";
 import { experience, experienceYears, qualification } from "../extract/normalise";
 import type { Profile } from "../types";
 import { findEmail, normalisePhone } from "./contact";
@@ -36,7 +37,7 @@ export function rowToCandidate(row: Record<string, unknown>, mapping: Partial<Re
   const yearsRaw = get("years");
   const years = /^\d+(\.\d+)?$/.test(yearsRaw) ? Number(yearsRaw) : experienceYears(experience(yearsRaw));
   const profile: Profile = {
-    location: get("location") || undefined,
+    location: findCities(get("location"))[0] ?? (get("location") || undefined),
     currentOrg: get("currentOrg") || undefined,
     title: get("title") || undefined,
     years,
