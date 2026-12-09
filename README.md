@@ -6,7 +6,7 @@ Android app for Integraminds recruiters: upload candidates, call from your own S
 Push to `main` (or run the **APK** workflow by hand). Download `screening-desk-apk` from the run's artifacts. Tags `v*` also attach the APK to a GitHub Release. Add `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD` secrets to also get a signed release APK.
 
 ## Build locally
-Needs Node 22+, JDK 21 and the Android SDK (with NDK and CMake; Android Studio installs them).
+Needs Node 24+, JDK 21 and the Android SDK (with NDK and CMake; Android Studio installs them).
 ```sh
 npm ci
 npm test && npm run e2e         # unit + browser journey with fake call/transcript

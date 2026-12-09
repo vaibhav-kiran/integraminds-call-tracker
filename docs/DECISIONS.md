@@ -22,3 +22,4 @@
 - 2026-12-09 Mode B recording path is saved on the call before the call-log check, so retrying End call never loses the recording.
 - 2026-12-09 Emulator check: the emulator's simulated network drops `+91…` numbers instantly; a 10-digit number connects. Real SIMs accept +91, so numbers stay stored as +91XXXXXXXXXX. Re-check on a real phone (DEVICE-TEST.md).
 - 2026-12-09 Spike done in-app on the emulator: whisper.cpp v1.9.6 base, language en, AAC m4a decoded by MediaCodec, ~1 s per 7 s clip, works offline. On-device default stays whisper (no Groq fallback needed).
+- 2026-12-09 CI and local builds need Node 24 (Capacitor 9 CLI engine requirement).
