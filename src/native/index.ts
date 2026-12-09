@@ -41,7 +41,9 @@ export const phone = {
       const forced = localStorage.getItem(FAKE_SECONDS_KEY);
       return forced ? Number(forced) : Math.max(120, Math.round((Date.now() - fakeDialedAt) / 1000));
     }
-    for (let attempt = 0; attempt < 6; attempt++) {
+    // End call may be tapped while the phone call is still live; Android writes the call log only after hang-up.
+    for (let waited = 0; waited < 180 && (await Call.callState()).state !== "idle"; waited++) await new Promise((ok) => setTimeout(ok, 1000));
+    for (let attempt = 0; attempt < 15; attempt++) {
       const r = await Call.lastOutgoing({ number, since });
       if (r.found) return r.durationS ?? 0;
       await new Promise((ok) => setTimeout(ok, 1000));

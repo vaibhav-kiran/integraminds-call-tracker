@@ -21,6 +21,7 @@ export function InCallScreen({ callId }: { callId: string }) {
   const [ending, setEnding] = useState(false);
   const [error, setError] = useState<string>();
   const sawActive = useRef(false);
+  const [live, setLive] = useState(false);
 
   const finish = async () => {
     if (ending) return;
@@ -41,6 +42,7 @@ export function InCallScreen({ callId }: { callId: string }) {
       setNow(Date.now());
       if (!isNative) return;
       const idle = await phone.isIdle();
+      setLive(!idle);
       if (!idle) sawActive.current = true;
       else if (sawActive.current && !error) void finish();
     }, 1000);
@@ -107,7 +109,7 @@ export function InCallScreen({ callId }: { callId: string }) {
 
       <div className="fixed inset-x-0 bottom-0 border-t border-line bg-card/95 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur">
         <Button size="lg" className="mx-auto flex w-full max-w-2xl bg-[#b3261e] text-white" onClick={finish} disabled={ending}>
-          <PhoneOff className="size-5" /> {ending ? "Checking call…" : "End call"}
+          <PhoneOff className="size-5" /> {ending ? (live ? "Hang up the phone call to finish…" : "Checking call…") : "End call"}
         </Button>
       </div>
     </main>
