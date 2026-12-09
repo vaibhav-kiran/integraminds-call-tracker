@@ -7,7 +7,6 @@
 (none)
 
 ## Blocked
-- **Native** · CI build on GitHub. Blocked: no GitHub remote yet. Accept: workflow run produces `screening-desk-apk`.
 - **QA** · Run `docs/DEVICE-TEST.md` on one real Android phone, including whisper on-device speed. Blocked: needs a phone and the APK. Accept: every box ticked, notes filled in.
 
 ## Done
@@ -23,3 +22,4 @@
 - **QA** · Edge cases: manual attach, missed follow-up, no markers. `npx playwright test`: 4 tests, stable over 3 repeats.
 - **Reviewer** · Batch 3 + Definition of Done audit: 1 medium, 2 low, unused code, all fixed. DoD items left: CI run (no remote), real-phone checklist.
 - **Native/QA** · Emulator run (Pixel 7, Android 16, arm64): app opens offline; in-app model download with progress (90 s); `hinglish.m4a` → "My current CTC is 6.6 lakhs and notice period is 30 days." in ~1 s; transcription works in airplane mode; UI call → in-call checklist with Recording on → hang-up auto-detected → 27 s connected, 30 s recording attached → transcribed and scored on the device; 6 s call → Not connected, On Hold.
+- **Native/QA** · CI on GitHub: unit + Playwright tests pass and `screening-desk-apk` is produced (run 48330557773).
