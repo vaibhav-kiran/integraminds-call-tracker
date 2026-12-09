@@ -12,6 +12,7 @@ import { Card, Section } from "../components/Card";
 import { Header } from "../components/Header";
 import { ErrorNotice, errorText } from "../components/Notice";
 import { cn } from "../cn";
+import { go } from "../router";
 
 const LABEL = Object.fromEntries(FIELDS) as Record<FieldKey, string>;
 
@@ -117,6 +118,7 @@ export function SettingsScreen() {
             )}
           </Card>
           {!s.appAudioBlocked && <CallAudioCard />}
+          <Button variant="ghost" onClick={() => go("/setup")}>Run phone setup again</Button>
           <Card className="space-y-3">
             <p className="font-medium">Phone's own call recorder</p>
             <p className="text-sm">Folder: <span className="font-medium">{s.recorderFolder?.name ?? "Not chosen"}</span></p>

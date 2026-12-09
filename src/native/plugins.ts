@@ -8,6 +8,7 @@ interface CallPlugin {
   lastOutgoing(o: { number: string; since: number }): Promise<{ found: boolean; date?: number; durationS?: number }>;
   callState(): Promise<{ state: "idle" | "ringing" | "offhook" }>;
   requestPermissions(o: { permissions: ("call" | "callLog" | "phoneState")[] }): Promise<Perms<"call" | "callLog" | "phoneState">>;
+  checkPermissions(): Promise<Perms<"call" | "callLog" | "phoneState">>;
 }
 
 interface RecorderPlugin {
@@ -21,6 +22,7 @@ interface RecorderPlugin {
   pickFolder(): Promise<{ uri: string; name: string }>;
   findRecording(o: { folder: string; since: number; until: number; path: string }): Promise<{ path?: string; startedAt?: number }>;
   requestPermissions(o: { permissions: ("microphone" | "notifications")[] }): Promise<Perms<"microphone" | "notifications">>;
+  checkPermissions(): Promise<Perms<"microphone" | "notifications">>;
 }
 
 interface WhisperPlugin {

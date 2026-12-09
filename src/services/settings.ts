@@ -15,6 +15,8 @@ export interface Settings {
   questions: Question[];
   dark: boolean;
   explained: string[];
+  /** First-launch setup (permissions, call audio, recorder folder) finished on this phone. */
+  setupDone: boolean;
 }
 
 const KEY = "screening-desk:settings";
@@ -27,6 +29,7 @@ const DEFAULTS: Settings = {
   questions: DEFAULT_QUESTIONS,
   dark: false,
   explained: [],
+  setupDone: false,
 };
 
 const listeners = new Set<() => void>();

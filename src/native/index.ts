@@ -7,11 +7,23 @@ import { Call, Recorder, Whisper } from "./plugins";
 
 export const isNative = Capacitor.isNativePlatform();
 
+export interface PermissionStatus {
+  calls: boolean;
+  microphone: boolean;
+  notifications: boolean;
+}
+
+export async function permissionStatus(): Promise<PermissionStatus> {
+  if (!isNative) return { calls: true, microphone: true, notifications: true };
+  const [c, r] = await Promise.all([Call.checkPermissions(), Recorder.checkPermissions()]);
+  return { calls: c.call === "granted" && c.callLog === "granted" && c.phoneState === "granted", microphone: r.microphone === "granted", notifications: r.notifications === "granted" };
+}
+
 export async function ensurePermissions(need: "call" | "record"): Promise<boolean> {
   if (!isNative) return true;
   if (need === "call") {
     const r = await Call.requestPermissions({ permissions: ["call", "callLog", "phoneState"] });
-    return r.call === "granted" && r.callLog === "granted";
+    return r.call === "granted" && r.callLog === "granted" && r.phoneState === "granted";
   }
   const r = await Recorder.requestPermissions({ permissions: ["microphone", "notifications"] });
   return r.microphone === "granted";
