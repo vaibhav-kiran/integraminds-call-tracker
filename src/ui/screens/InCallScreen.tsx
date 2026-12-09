@@ -28,6 +28,8 @@ export function InCallScreen({ callId }: { callId: string }) {
     setEnding(true);
     setError(undefined);
     try {
+      // Ending from the app ends the real phone call too, so the call log is written right away.
+      if (isNative && !(await phone.isIdle())) await phone.hangUp();
       const done = await endCall(callId);
       if (done.outcome === "connected" && done.recordingFile) void runProcessing(callId);
       go(`/candidate/${done.candidateId}`);

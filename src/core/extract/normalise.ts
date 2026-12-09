@@ -14,6 +14,9 @@ export function experience(text: string): string | undefined {
   const mo = t.match(/(\d+)\s*months?/i);
   if (mo) return `${mo[1]} months`;
   if (/\b(fresher|no experience)\b/i.test(t)) return "Fresher";
+  // Relevant-experience replies are often qualitative ("Quite relevant", "All of it").
+  const q = t.match(/\b(all of it|entire|completely|fully|mostly|quite|partly|partially|some|not much|none)\b[^.?!]*/i);
+  if (q) return q[0].trim().replace(/^./, (c) => c.toUpperCase());
   return undefined;
 }
 
@@ -41,6 +44,9 @@ export function ctc(text: string): string | undefined {
     return n >= 100000 ? `${fmt(n / 100000)} LPA` : `${fmt(n / 1000)}k per month (${fmt((n * 12) / 100000)} LPA)`;
   }
   if (/\b(negotiable|as per (company|industry) standards?)\b/i.test(t)) return "Negotiable";
+  // A bare figure in reply to a CTC question ("Around 15", "7.5") is lakhs per annum in Indian hiring.
+  const bare = t.match(/^\D{0,25}?(\d{1,2}(?:\.\d+)?)\D{0,25}$/);
+  if (bare && num(bare[1]) >= 1 && num(bare[1]) < 100) return `${fmt(num(bare[1]))} LPA`;
   return undefined;
 }
 
@@ -63,7 +69,8 @@ export function noticePeriod(text: string): string | undefined {
 }
 
 const MODES: [RegExp, string][] = [
-  [/\b(wfo|work from office|office|on-?site)\b/i, "WFO"],
+  [/\b(wfo|work from office|office|on-?site|offline|in[\s-]?person)\b/i, "WFO"],
+  [/\bonline\b/i, "WFH"],
   [/\b(wfh|work from home|remote(ly)?)\b/i, "WFH"],
   [/\bhybrid\b/i, "Hybrid"],
   [/\bfull[\s-]?time\b/i, "Full-time"],
@@ -143,13 +150,19 @@ export function organisation(text: string): string | undefined {
     /\b(?:at|with|for|in|join(?:ed)?)\s+((?:[A-Z][\w&.'-]*)(?:\s+(?:[A-Z][\w&.'-]*|of|and|&))*)/,
   );
   const name = m?.[1].replace(/\s+(of|and|&)$/, "").trim();
-  if (!name || /^(I|The|My|Currently|Yes|No)$/.test(name)) return undefined;
-  return name;
+  if (name && !/^(I|The|My|Currently|Yes|No)$/.test(name)) return name;
+  // A short direct reply to "Where are you working?" is the organisation itself ("Infosys.", "Bright Minds Academy").
+  const short = text.trim().replace(/[.!?]+$/, "");
+  if (/^[A-Z][\w&.'-]*(\s+[A-Z&][\w&.'-]*){0,4}$/.test(short) && !/^(I|Yes|No|Okay|Ok|Hello|Sorry)\b/.test(short)) return short;
+  return undefined;
 }
 
 export function reason(text: string): string | undefined {
   const cleaned = text.replace(/^\s*(so|well|okay|ok|actually|basically|um+|uh+|yeah)[,\s]+/i, "").trim();
-  const sentences = cleaned.match(/[^.!?]+[.!?]?/g)?.map((s) => s.trim()).filter((s) => s.split(/\s+/).length >= 3);
+  const sentences = cleaned
+    .match(/[^.!?]+[.!?]?/g)
+    ?.map((s) => s.trim())
+    .filter((s) => s.split(/\s+/).length >= 3 && !/^(okay|ok|alright|thank|thanks|bye|sure)\b/i.test(s));
   if (!sentences?.length) return undefined;
   const out = sentences.slice(0, 2).join(" ");
   return out.charAt(0).toUpperCase() + out.slice(1);

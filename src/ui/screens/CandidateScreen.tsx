@@ -248,6 +248,9 @@ function CallResult({ call, e }: { call: Call; e?: Evaluation }) {
         )}
         {job?.error && <ErrorNotice message={job.error} onRetry={() => void runProcessing(call.id)} />}
         {needsProcessing && !job && <Button variant="secondary" onClick={() => void runProcessing(call.id)}>Transcribe and score</Button>}
+        {call.recordingFile && call.transcript && !job && (
+          <Button variant="ghost" onClick={() => void runProcessing(call.id)}>Transcribe again</Button>
+        )}
         {scored && (
           <>
             <div className="flex justify-around">

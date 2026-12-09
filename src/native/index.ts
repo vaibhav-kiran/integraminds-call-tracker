@@ -22,7 +22,7 @@ export async function permissionStatus(): Promise<PermissionStatus> {
 export async function ensurePermissions(need: "call" | "record"): Promise<boolean> {
   if (!isNative) return true;
   if (need === "call") {
-    const r = await Call.requestPermissions({ permissions: ["call", "callLog", "phoneState"] });
+    const r = await Call.requestPermissions({ permissions: ["call", "callLog", "phoneState", "endCall"] });
     return r.call === "granted" && r.callLog === "granted" && r.phoneState === "granted";
   }
   const r = await Recorder.requestPermissions({ permissions: ["microphone", "notifications"] });
@@ -49,6 +49,11 @@ export const phone = {
       await new Promise((ok) => setTimeout(ok, 1000));
     }
     return 0;
+  },
+  /** Ends the live call. Returns false when Android refuses (then the user hangs up on the phone). */
+  async hangUp() {
+    if (!isNative) return true;
+    return (await Call.hangUp().catch(() => ({ ended: false }))).ended;
   },
   async isIdle() {
     return isNative ? (await Call.callState()).state === "idle" : false;

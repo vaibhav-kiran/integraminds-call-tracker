@@ -1,5 +1,6 @@
 import { NOT_CONNECTED_NOTE, SCORING } from "../config";
 import { extractAnswers } from "../core/extract/answers";
+import { cleanTranscript } from "../core/extract/clean";
 import { mergeForm, prefillFromResume, setAuto } from "../core/extract/form";
 import { experienceYears } from "../core/extract/normalise";
 import { rank } from "../core/rank/rank";
@@ -98,7 +99,7 @@ export async function processCall(callId: string, onProgress: Progress) {
   const call = (await db.calls.get(callId))!;
   if (!call.recordingFile) throw new Error("No recording attached to this call.");
   try {
-    const segments = await transcribe(call, settings, settings.questions, onProgress);
+    const segments = cleanTranscript(await transcribe(call, settings, settings.questions, onProgress));
     await db.calls.update(callId, { transcript: { segments } });
     await evaluate(callId);
   } catch (e) {

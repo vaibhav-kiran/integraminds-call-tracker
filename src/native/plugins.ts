@@ -7,8 +7,9 @@ interface CallPlugin {
   dial(o: { number: string; speaker: boolean }): Promise<void>;
   lastOutgoing(o: { number: string; since: number }): Promise<{ found: boolean; date?: number; durationS?: number }>;
   callState(): Promise<{ state: "idle" | "ringing" | "offhook" }>;
-  requestPermissions(o: { permissions: ("call" | "callLog" | "phoneState")[] }): Promise<Perms<"call" | "callLog" | "phoneState">>;
-  checkPermissions(): Promise<Perms<"call" | "callLog" | "phoneState">>;
+  hangUp(): Promise<{ ended: boolean }>;
+  requestPermissions(o: { permissions: ("call" | "callLog" | "phoneState" | "endCall")[] }): Promise<Perms<"call" | "callLog" | "phoneState" | "endCall">>;
+  checkPermissions(): Promise<Perms<"call" | "callLog" | "phoneState" | "endCall">>;
 }
 
 interface RecorderPlugin {

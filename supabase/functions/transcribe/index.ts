@@ -5,11 +5,6 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 
 const GROQ_URL = "https://api.groq.com/openai/v1/audio/transcriptions";
 const GROQ_LIMIT = 25 * 1024 * 1024;
-// Vocabulary hint for Indian recruitment calls; improves CTC/notice/city spellings.
-const PROMPT =
-  "Recruitment screening call in Indian English. CTC, LPA, lakhs, per annum, notice period, immediate joiner, " +
-  "work from office, hybrid, Bengaluru, Hyderabad, Chennai, Pune, Mumbai, Ahmedabad, Kochi, Coimbatore, B.Tech, MBA.";
-
 const cors = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
@@ -31,12 +26,18 @@ async function groq(file: Blob, name: string, language: string) {
     form.append("model", "whisper-large-v3");
     form.append("response_format", "verbose_json");
     form.append("temperature", "0");
-    form.append("prompt", PROMPT);
     if (language !== "auto") form.append("language", language);
     const res = await fetch(GROQ_URL, { method: "POST", headers: { Authorization: `Bearer ${key}` }, body: form });
     if (res.ok) {
-      const out = (await res.json()) as { segments?: { start: number; end: number; text: string }[]; text?: string };
-      return (out.segments ?? []).map(({ start, end, text }) => ({ start, end, text: text.trim() })).filter((s) => s.text);
+      type Seg = { start: number; end: number; text: string; no_speech_prob?: number; avg_logprob?: number; compression_ratio?: number };
+      const out = (await res.json()) as { segments?: Seg[] };
+      // Whisper invents text over silence; its own confidence numbers flag those segments.
+      const hallucinated = (s: Seg) =>
+        ((s.no_speech_prob ?? 0) > 0.6 && (s.avg_logprob ?? 0) < -0.7) || (s.compression_ratio ?? 0) > 2.4;
+      return (out.segments ?? [])
+        .filter((s) => !hallucinated(s))
+        .map(({ start, end, text }) => ({ start, end, text: text.trim() }))
+        .filter((s) => s.text);
     }
     const retryable = res.status === 429 || res.status >= 500;
     if (!retryable || attempt >= 3) throw new Error(`Groq ${res.status}: ${(await res.text()).slice(0, 300)}`);

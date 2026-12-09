@@ -20,6 +20,7 @@ import com.getcapacitor.annotation.Permission
         Permission(alias = "call", strings = [Manifest.permission.CALL_PHONE]),
         Permission(alias = "callLog", strings = [Manifest.permission.READ_CALL_LOG]),
         Permission(alias = "phoneState", strings = [Manifest.permission.READ_PHONE_STATE]),
+        Permission(alias = "endCall", strings = [Manifest.permission.ANSWER_PHONE_CALLS]),
     ],
 )
 class CallPlugin : Plugin() {
@@ -37,6 +38,21 @@ class CallPlugin : Plugin() {
         } catch (e: SecurityException) {
             call.reject("Phone permission was not granted.")
         }
+    }
+
+    /** Hangs up the live phone call so End call in the app ends the real call straight away. */
+    @Suppress("DEPRECATION")
+    @SuppressLint("MissingPermission")
+    @PluginMethod
+    fun hangUp(call: PluginCall) {
+        val ended = try {
+            context.getSystemService(TelecomManager::class.java).endCall()
+        } catch (e: SecurityException) {
+            false
+        } catch (e: UnsupportedOperationException) {
+            false
+        }
+        call.resolve(JSObject().put("ended", ended))
     }
 
     @PluginMethod
