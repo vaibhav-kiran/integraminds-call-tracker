@@ -8,7 +8,7 @@ import { db, latestEvaluation, newId } from "../../db";
 import { ensurePermissions } from "../../native";
 import { attachRecording, startCall } from "../../services/callFlow";
 import { runProcessing, useProcessing } from "../../services/processing";
-import { getSettings } from "../../services/settings";
+import { getSettings, recordsInApp, useSettings } from "../../services/settings";
 import { fileUrl, saveFile } from "../../services/storage";
 import { Button } from "../components/Button";
 import { Card, Section } from "../components/Card";
@@ -20,7 +20,8 @@ import { STATUS_LABEL } from "../components/StatusChip";
 import { go } from "../router";
 
 const STAGE_LABEL: Record<string, string> = {
-  start: "Preparing", download: "Downloading speech model", decode: "Reading audio", transcribe: "Transcribing on the phone", upload: "Transcribing with Groq",
+  start: "Preparing", download: "Downloading speech model", decode: "Reading audio", transcribe: "Transcribing on the phone", upload: "Uploading recording", cloud: "Transcribing in the cloud",
+  fallback: "No cloud connection, transcribing on the phone",
 };
 
 export function CandidateScreen({ candidateId }: { candidateId: string }) {
@@ -50,9 +51,9 @@ export function CandidateScreen({ candidateId }: { candidateId: string }) {
     setStarting(true);
     try {
       if (!c.phone) throw new Error("This candidate has no phone number. Add one in the form first.");
-      const mode = getSettings().recordingMode;
+      const inApp = recordsInApp(getSettings());
       if (!(await explainOnce("call")) || !(await ensurePermissions("call"))) throw new Error("Phone and call log permission are needed to call.");
-      if (mode === "B" && (!(await explainOnce("record")) || !(await ensurePermissions("record")))) throw new Error("Microphone permission is needed for speakerphone recording.");
+      if (inApp && (!(await explainOnce("record")) || !(await ensurePermissions("record")))) throw new Error("Microphone permission is needed to record the call.");
       const callId = await startCall(c);
       go(`/call/${callId}`);
     } catch (err) {
@@ -188,6 +189,7 @@ function FormField({ field, label, value, raw, edited, onSave }: { field: string
 }
 
 function CallResult({ call, e }: { call: Call; e?: Evaluation }) {
+  const settings = useSettings();
   const job = useProcessing(call.id);
   const [src, setSrc] = useState<string>();
   const [attachError, setAttachError] = useState<string>();
@@ -209,8 +211,10 @@ function CallResult({ call, e }: { call: Call; e?: Evaluation }) {
           <div className="space-y-2">
             <p className="text-sm">
               {call.audioBlocked
-                ? "Android gave the app silence during this call, so nothing was recorded. Turn on Call audio access in Settings › Recording, then call again."
-                : "No recording was found for this call."}
+                ? "This phone blocks apps from recording calls, so the app heard only silence. Turn on call recording in your phone's dialer and choose its folder in Settings › Recording. From then on, tap Record on the call screen and the app picks the file up after each call."
+                : settings.recorderFolder
+                  ? `No recording for this call was found in ${settings.recorderFolder.name}. Did you tap Record on the call screen? You can also attach the file below.`
+                  : "No recording was found for this call."}
             </p>
             <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border border-line px-5 text-sm font-medium hover:bg-soft">
               <Paperclip className="size-4" /> Attach recording

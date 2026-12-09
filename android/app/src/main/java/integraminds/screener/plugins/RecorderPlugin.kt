@@ -1,6 +1,9 @@
 package integraminds.screener.plugins
 
 import android.Manifest
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
 import android.content.Intent
 import android.media.MediaMetadataRetriever
 import android.net.Uri
@@ -63,6 +66,43 @@ class RecorderPlugin : Plugin() {
             val result = JSObject().put("silentS", RecorderService.lastSilentSeconds).put("source", RecorderService.lastSource)
             call.resolve(if (ok) result.put("path", path) else result)
         }.start()
+    }
+
+    @PluginMethod
+    fun compress(call: PluginCall) {
+        val path = call.getString("path") ?: return call.reject("Missing path")
+        // Groq takes these as they are; anything else (WAV, AMR, 3GP, raw AAC) is re-encoded to a small .m4a.
+        if (path.substringAfterLast('.').lowercase() in UPLOADABLE) return call.resolve(JSObject().put("path", path))
+        val out = path.substringBeforeLast('.') + ".upload.m4a"
+        Thread {
+            try {
+                val src = File(context.filesDir, path)
+                val dst = File(context.filesDir, out)
+                if (!dst.exists() || dst.lastModified() < src.lastModified()) AudioEncoder.encode(AudioDecoder.decode(src) {}, dst)
+                call.resolve(JSObject().put("path", out))
+            } catch (e: Exception) {
+                call.reject("Could not compress the recording: ${e.message}")
+            }
+        }.start()
+    }
+
+    @PluginMethod
+    fun remind(call: PluginCall) {
+        val manager = context.getSystemService(NotificationManager::class.java)
+        if (call.getBoolean("show", false) != true) {
+            manager.cancel(REMINDER_ID)
+            return call.resolve()
+        }
+        manager.createNotificationChannel(NotificationChannel(REMINDER_CHANNEL, "Record reminder", NotificationManager.IMPORTANCE_HIGH))
+        val notification = Notification.Builder(context, REMINDER_CHANNEL)
+            .setSmallIcon(android.R.drawable.ic_btn_speak_now)
+            .setContentTitle(call.getString("title", "Tap Record on the call screen"))
+            .setContentText(call.getString("text", "Screening Desk transcribes your phone's recording after the call."))
+            .setCategory(Notification.CATEGORY_REMINDER)
+            .setTimeoutAfter(10 * 60_000L)
+            .build()
+        manager.notify(REMINDER_ID, notification)
+        call.resolve()
     }
 
     @PluginMethod
@@ -150,6 +190,9 @@ class RecorderPlugin : Plugin() {
     }
 
     companion object {
+        private val UPLOADABLE = setOf("m4a", "mp4", "mp3", "ogg", "opus", "webm", "flac")
+        private const val REMINDER_ID = 2
+        private const val REMINDER_CHANNEL = "reminder"
         private val AUDIO = setOf("m4a", "mp3", "aac", "amr", "wav", "3gp", "ogg", "opus", "awb")
     }
 }

@@ -34,3 +34,9 @@ export const WHISPER_MODELS = {
   base: { mb: 142, bundled: true },
   small: { mb: 466, bundled: false },
 } as const;
+
+/** Supabase project for recording upload and cloud transcription. The publishable key is meant to ship in apps; row-level security protects the data. */
+export const SUPABASE = {
+  url: "https://rnmupvoeteknadtcuray.supabase.co",
+  key: "sb_publishable_EzgIr1Wz9m7cR9TryOIa8g_uy3lZNDB",
+};

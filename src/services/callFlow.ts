@@ -10,7 +10,7 @@ import { overall, screeningComment, suggestStatus } from "../core/score/overall"
 import type { Call, Candidate, FieldKey, Status } from "../core/types";
 import { db, latestEvaluation, newId } from "../db";
 import { phone, recorder, transcribe, type Progress } from "../native";
-import { getSettings } from "./settings";
+import { getSettings, recordsInApp, saveSettings } from "./settings";
 
 async function setStatus(candidateId: string, status: Status) {
   const c = await db.candidates.get(candidateId);
@@ -21,13 +21,17 @@ export async function startCall(candidate: Candidate): Promise<string> {
   const settings = getSettings();
   const id = newId();
   const startedAt = Date.now();
-  const recordingStartedAt = settings.recordingMode === "B" ? await recorder.start(id) : undefined;
+  const inApp = recordsInApp(settings);
+  // Recording starts before the number is dialled, so nothing at the start of the call is lost.
+  const recordingStartedAt = inApp ? await recorder.start(id) : undefined;
   await db.calls.add({ id, candidateId: candidate.id, startedAt, recordingStartedAt, durationS: 0, markers: [], notes: "" });
   await setStatus(candidate.id, "calling");
+  if (settings.recorderFolder && !inApp) await recorder.remind(true);
   try {
-    await phone.dial(candidate.phone, settings.recordingMode === "B");
+    await phone.dial(candidate.phone, inApp && settings.speaker);
   } catch (e) {
-    if (settings.recordingMode === "B") await recorder.stop(id).catch(() => undefined);
+    if (inApp) await recorder.stop(id).catch(() => undefined);
+    await recorder.remind(false);
     await db.calls.delete(id);
     await db.candidates.update(candidate.id, { status: candidate.status });
     throw e;
@@ -45,26 +49,30 @@ export async function endCall(callId: string): Promise<Call> {
   const call = (await db.calls.get(callId))!;
   const candidate = (await db.candidates.get(call.candidateId))!;
   const endedAt = Date.now();
-  const mic = settings.recordingMode === "B" ? await recorder.stop(callId) : undefined;
-  let micPath = mic?.path ?? (settings.recordingMode === "B" ? call.recordingFile : undefined);
+  await recorder.remind(false);
+  const inApp = call.recordingStartedAt !== undefined;
+  const mic = inApp ? await recorder.stop(callId) : undefined;
+  // Saved straight away so retrying End call never loses the in-app recording.
+  const micPath = mic?.path ?? (inApp ? call.recordingFile : undefined);
   if (micPath) await db.calls.update(callId, { recordingFile: micPath });
   const durationS = await phone.outcome(candidate.phone, call.startedAt);
   const connected = durationS >= SCORING.minConnectedSeconds;
+  const connectedAt = connected ? endedAt - durationS * 1000 : undefined;
   // Android handed the app silence for most of the live call: nothing worth transcribing.
-  const audioBlocked = connected && !!mic?.path && mic.silentS >= durationS * 0.6;
-  if (audioBlocked) micPath = undefined;
-  const update: Partial<Call> = {
-    durationS,
-    outcome: connected ? "connected" : "not_connected",
-    recordingFile: connected ? call.recordingFile : undefined,
-    connectedAt: connected ? endedAt - durationS * 1000 : undefined,
-    audioBlocked: audioBlocked || undefined,
-  };
-  if (connected && micPath) update.recordingFile = micPath;
-  if (connected && settings.recordingMode === "A") {
-    const found = await recorder.find(callId, settings, call.startedAt, Date.now()).catch(() => ({ path: undefined, startedAt: undefined }));
-    if (found.path) Object.assign(update, { recordingFile: found.path, recordingStartedAt: found.startedAt ?? update.connectedAt });
+  const micSilent = connected && !!mic?.path && mic.silentS >= durationS * 0.6;
+  const update: Partial<Call> = { durationS, outcome: connected ? "connected" : "not_connected", connectedAt, recordingFile: undefined, audioBlocked: undefined };
+
+  if (connected) {
+    // The phone's own recorder hears both sides directly, so it wins whenever it has a file for this call.
+    const found = settings.recorderFolder
+      ? await recorder.find(callId, settings, call.startedAt, Date.now()).catch(() => ({ path: undefined, startedAt: undefined }))
+      : {};
+    if (found.path) Object.assign(update, { recordingFile: found.path, recordingStartedAt: found.startedAt ?? connectedAt });
+    else if (micPath && !micSilent) update.recordingFile = micPath;
+    else if (micSilent) update.audioBlocked = true;
+    if (mic?.path) saveSettings({ appAudioBlocked: micSilent });
   }
+
   await db.calls.update(callId, update);
   if (!connected) await recordNotConnected(candidate, callId);
   else if (!update.recordingFile) await setStatus(candidate.id, "on_hold");

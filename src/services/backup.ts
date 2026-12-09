@@ -38,7 +38,9 @@ export async function importJson(text: string) {
   });
   if (data.settings) {
     const current = getSettings();
-    saveSettings({ ...data.settings, groqKey: current.groqKey || data.settings.groqKey, explained: current.explained });
+    const { recordingMode: _m, groqKey: _k, ...imported } = data.settings as Partial<Settings> & { recordingMode?: string; groqKey?: string };
+    // Recorder folder and the blocked-audio flag belong to this phone, not to the backup.
+    saveSettings({ ...imported, recorderFolder: current.recorderFolder, appAudioBlocked: current.appAudioBlocked, explained: current.explained });
   }
   return data.jobs.length;
 }

@@ -1,7 +1,7 @@
 import { Capacitor } from "@capacitor/core";
 import type { Call as CallRecord, Question, Segment } from "../core/types";
 import type { Settings } from "../services/settings";
-import { readFileBlob } from "../services/storage";
+import { cloudTranscribe } from "../services/cloud";
 import { FAKE_NO_RECORDING_KEY, FAKE_SECONDS_KEY, FAKE_SILENT_KEY, fakeRecording, fakeTranscript } from "./fakes";
 import { Call, Recorder, Whisper } from "./plugins";
 
@@ -54,6 +54,9 @@ export const recorder = {
   callAudioAccess: async () => (isNative ? (await Recorder.callAudioAccess()).enabled : false),
   openCallAudioSettings: () => Recorder.openCallAudioSettings(),
   openAppInfo: () => Recorder.openAppInfo(),
+  async remind(show: boolean) {
+    if (isNative) await Recorder.remind({ show }).catch(() => undefined);
+  },
   pickFolder: () => Recorder.pickFolder(),
   async find(callId: string, settings: Settings, since: number, until: number) {
     if (!isNative) return localStorage.getItem(FAKE_NO_RECORDING_KEY) ? {} : { path: await fakeRecording(callId), startedAt: since };
@@ -65,8 +68,16 @@ export const recorder = {
 export type Progress = (stage: string, pct: number) => void;
 
 export async function transcribe(call: CallRecord, settings: Settings, questions: Question[], onProgress: Progress): Promise<Segment[]> {
-  if (!isNative && settings.engine !== "groq") return fakeTranscript(call, questions);
-  if (settings.engine === "groq") return groq(call.recordingFile!, settings, onProgress);
+  if (!isNative) return fakeTranscript(call, questions);
+  if (settings.engine === "cloud") {
+    try {
+      return await cloudTranscribe(call, settings.language, onProgress);
+    } catch (e) {
+      // No signal or the cloud is down: the base model inside the app still gets the job done.
+      console.warn("Cloud transcription failed, using on-device model", e);
+      onProgress("fallback", 0);
+    }
+  }
   const handle = await Whisper.addListener("progress", (e) => onProgress(e.stage, e.pct));
   try {
     if (!(await Whisper.hasModel({ model: settings.model })).present) await Whisper.downloadModel({ model: settings.model });
@@ -84,23 +95,4 @@ export async function downloadModel(model: string, onProgress: Progress) {
   } finally {
     await handle.remove();
   }
-}
-
-async function groq(path: string, settings: Settings, onProgress: Progress): Promise<Segment[]> {
-  if (!settings.groqKey) throw new Error("Add a Groq API key in Settings, or switch to on-device transcription.");
-  onProgress("upload", 0);
-  const form = new FormData();
-  form.append("file", await readFileBlob(path, path.endsWith(".wav") ? "audio/wav" : "audio/mp4"), path.split("/").pop());
-  form.append("model", "whisper-large-v3");
-  form.append("response_format", "verbose_json");
-  if (settings.language !== "auto") form.append("language", settings.language);
-  const res = await fetch("https://api.groq.com/openai/v1/audio/transcriptions", {
-    method: "POST",
-    headers: { Authorization: `Bearer ${settings.groqKey}` },
-    body: form,
-  });
-  if (!res.ok) throw new Error(`Groq transcription failed (${res.status}).`);
-  const json = (await res.json()) as { segments: Segment[] };
-  onProgress("upload", 100);
-  return json.segments.map(({ start, end, text }) => ({ start, end, text: text.trim() }));
 }

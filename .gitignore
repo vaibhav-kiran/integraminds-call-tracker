@@ -12,3 +12,4 @@ android/app/src/main/cpp/whisper.cpp
 .DS_Store
 android/app/.cxx
 android/app/src/main/assets/models
+.idea

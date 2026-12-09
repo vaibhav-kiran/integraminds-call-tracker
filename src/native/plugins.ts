@@ -14,6 +14,8 @@ interface RecorderPlugin {
   start(o: { path: string }): Promise<{ startedAt: number }>;
   stop(): Promise<{ path?: string; silentS?: number; source?: string }>;
   callAudioAccess(): Promise<{ enabled: boolean }>;
+  compress(o: { path: string }): Promise<{ path: string }>;
+  remind(o: { show: boolean; title?: string; text?: string }): Promise<void>;
   openCallAudioSettings(): Promise<void>;
   openAppInfo(): Promise<void>;
   pickFolder(): Promise<{ uri: string; name: string }>;

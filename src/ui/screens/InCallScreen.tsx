@@ -16,7 +16,7 @@ import { go } from "../router";
 export function InCallScreen({ callId }: { callId: string }) {
   const call = useLiveQuery(() => db.calls.get(callId), [callId]);
   const candidate = useLiveQuery(() => (call ? db.candidates.get(call.candidateId) : undefined), [call?.candidateId]);
-  const { questions, recordingMode } = useSettings();
+  const { questions, recorderFolder } = useSettings();
   const [now, setNow] = useState(Date.now());
   const [ending, setEnding] = useState(false);
   const [error, setError] = useState<string>();
@@ -63,11 +63,15 @@ export function InCallScreen({ callId }: { callId: string }) {
         <p className="font-display text-4xl font-semibold tabular-nums" aria-live="off">
           {String(Math.floor(elapsed / 60)).padStart(2, "0")}:{String(elapsed % 60).padStart(2, "0")}
         </p>
-        {recordingMode === "B" && (
+        {call.recordingStartedAt !== undefined ? (
           <p className="inline-flex items-center gap-2 rounded-full bg-[#fbe9e7] px-3 py-1 text-xs font-medium text-[#8a2f25] dark:bg-[#3b2220] dark:text-[#eab1a9]">
             <Mic className="size-3.5 animate-pulse" /> Recording on · keep speaker on
           </p>
-        )}
+        ) : recorderFolder ? (
+          <p className="inline-flex items-center gap-2 rounded-full bg-[#fbe9e7] px-3 py-1 text-xs font-medium text-[#8a2f25] dark:bg-[#3b2220] dark:text-[#eab1a9]">
+            <Mic className="size-3.5" /> Tap Record on your phone's call screen
+          </p>
+        ) : null}
       </Card>
 
       <Card className="bg-soft text-sm">

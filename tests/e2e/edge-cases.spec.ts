@@ -105,7 +105,40 @@ test("call where Android silenced the microphone says so and goes On Hold", asyn
     localStorage.setItem("fake:silentSeconds", "110");
   });
   await callAndAnswer(page, ["What is your notice period?"], true);
-  await expect(page.getByText(/Android gave the app silence during this call/)).toBeVisible();
+  await expect(page.getByText(/This phone blocks apps from recording calls/)).toBeVisible();
   await expect(page.getByLabel("Call recording")).toBeHidden();
   await expect(overallRing(page)).toBeHidden();
+});
+
+test("after a blocked call the app switches to the phone's own recorder and scores its file", async ({ page }) => {
+  await setup(page);
+  await page.getByRole("link", { name: /Ravi Kumar/ }).click();
+  await page.evaluate(() => {
+    localStorage.setItem("fake:callSeconds", "120");
+    localStorage.setItem("fake:silentSeconds", "110");
+  });
+  await callAndAnswer(page, ["What is your notice period?"], true);
+  await expect(page.getByText(/This phone blocks apps from recording calls/)).toBeVisible();
+
+  // The recruiter sets up the dialer's recorder folder (folder picking itself is native-only).
+  await page.evaluate(() => {
+    localStorage.removeItem("fake:silentSeconds");
+    const key = "screening-desk:settings";
+    const s = JSON.parse(localStorage.getItem(key) ?? "{}");
+    localStorage.setItem(key, JSON.stringify({ ...s, recorderFolder: { uri: "content://fake", name: "Call" } }));
+  });
+  await page.reload();
+  await page.clock.install();
+  await page.getByRole("button", { name: "Call", exact: true }).click();
+  await expect(page.getByText("Tap Record on your phone's call screen")).toBeVisible();
+  await expect(page.getByText("Recording on · keep speaker on")).toBeHidden();
+  for (const q of ["What is your total experience?", "What is your notice period?"]) {
+    await page.clock.fastForward(15_000);
+    await page.getByRole("button", { name: q }).click();
+  }
+  await page.clock.fastForward(15_000);
+  await page.getByRole("button", { name: "End call" }).click();
+  await expect(overallRing(page)).toBeVisible();
+  await page.goto("/#/settings");
+  await expect(page.getByText(/This phone blocks apps from recording calls \(the app heard only silence\)/)).toBeVisible();
 });

@@ -20,7 +20,7 @@ const RECORDER_HELP: [string, string][] = [
   ["Samsung", "Phone app › ⋮ › Settings › Record calls › Auto record calls. Files: Recordings/Call."],
   ["Xiaomi / Redmi / POCO", "Phone app › Settings › Call recording › Record calls automatically. Files: MIUI/sound_recorder/call_rec."],
   ["Oppo / Realme", "Phone app › ⋮ › Settings › Call recording › Auto record. Files: Music/Recordings/Call Recordings."],
-  ["Vivo", "Phone app › Settings › Call recording › Auto record all calls. Files: Record/Call."],
+  ["Vivo", "Phone app › Settings › Call recording (leave auto record off, tap Record during the call). Files: Recordings/Call or Record/Call."],
   ["OnePlus", "Phone app › ⋮ › Settings › Call recording › Auto record calls. Files: Recordings/Call Recordings (or Music/Recordings)."],
 ];
 
@@ -100,36 +100,48 @@ export function SettingsScreen() {
         {message && <p role="status" className="rounded-2xl bg-soft p-3 text-sm">{message}</p>}
 
         <Section index="01" eyebrow="Recording" title="How calls are recorded">
-          <Choice
-            name="Recording mode"
-            value={s.recordingMode}
-            onChange={(v) => saveSettings({ recordingMode: v })}
-            options={[
-              ["B", "Speakerphone (this app)", "Records only the calls you start here. The app turns on speaker and records the microphone."],
-              ["A", "Phone's own call recorder", "Tap Record on the call screen for screening calls (or use auto record), then choose its folder below."],
-            ]}
-          />
-          {s.recordingMode === "B" && <CallAudioCard />}
-          {s.recordingMode === "A" && (
-            <Card className="space-y-3">
-              <p className="text-sm">Recorder folder: <span className="font-medium">{s.recorderFolder?.name ?? "Not chosen"}</span></p>
-              <Button variant="secondary" disabled={!isNative} onClick={() => run(async () => saveSettings({ recorderFolder: await recorder.pickFolder() }))}>
-                Choose folder
+          <Card className="space-y-3">
+            <p className="text-sm">
+              {s.appAudioBlocked
+                ? "This phone blocks apps from recording calls (the app heard only silence). Use your phone's own call recorder below; the app picks its file up after each call."
+                : "Recording starts the moment you tap Call and covers only calls you start from this app. If you set up your phone's own recorder below, the app uses that file instead, because it hears both sides directly."}
+            </p>
+            <label className="flex min-h-11 items-center gap-3 text-sm">
+              <input type="checkbox" className="size-4 accent-[#0c1f1b]" checked={s.speaker} onChange={(e) => saveSettings({ speaker: e.target.checked })} />
+              Put app calls on speaker (needed for in-app recording to hear the candidate)
+            </label>
+            {s.appAudioBlocked && (
+              <Button variant="ghost" onClick={() => run(async () => (saveSettings({ appAudioBlocked: false }), "The next call will try in-app recording again."))}>
+                Try in-app recording again
               </Button>
-              {!isNative && <p className="text-xs text-muted">Folder picking works in the Android app.</p>}
-              <details className="text-sm">
-                <summary className="min-h-11 cursor-pointer py-2 font-medium">Where to find call recording</summary>
-                <dl className="space-y-2">
-                  {RECORDER_HELP.map(([brand, how]) => (
-                    <div key={brand}>
-                      <dt className="font-medium">{brand}</dt>
-                      <dd className="text-muted">{how}</dd>
-                    </div>
-                  ))}
-                </dl>
-              </details>
-            </Card>
-          )}
+            )}
+          </Card>
+          {!s.appAudioBlocked && <CallAudioCard />}
+          <Card className="space-y-3">
+            <p className="font-medium">Phone's own call recorder</p>
+            <p className="text-sm">Folder: <span className="font-medium">{s.recorderFolder?.name ?? "Not chosen"}</span></p>
+            <p className="text-sm text-muted">
+              Leave auto-record off and tap <span className="font-medium">Record</span> on the call screen for screening calls only. {s.appAudioBlocked ? "You'll get a reminder each time you call from the app." : ""}
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <Button variant="secondary" disabled={!isNative} onClick={() => run(async () => saveSettings({ recorderFolder: await recorder.pickFolder() }))}>
+                {s.recorderFolder ? "Change folder" : "Choose folder"}
+              </Button>
+              {s.recorderFolder && <Button variant="ghost" onClick={() => saveSettings({ recorderFolder: undefined })}>Remove</Button>}
+            </div>
+            {!isNative && <p className="text-xs text-muted">Folder picking works in the Android app.</p>}
+            <details className="text-sm">
+              <summary className="min-h-11 cursor-pointer py-2 font-medium">Where to find call recording</summary>
+              <dl className="space-y-2">
+                {RECORDER_HELP.map(([brand, how]) => (
+                  <div key={brand}>
+                    <dt className="font-medium">{brand}</dt>
+                    <dd className="text-muted">{how}</dd>
+                  </div>
+                ))}
+              </dl>
+            </details>
+          </Card>
         </Section>
 
         <Section index="02" eyebrow="Transcription" title="Speech to text">
@@ -138,8 +150,8 @@ export function SettingsScreen() {
             value={s.engine}
             onChange={(v) => saveSettings({ engine: v })}
             options={[
-              ["whisper", "On this phone", "Private and offline. The base model comes with the app."],
-              ["groq", "Groq free tier", "Faster on older phones. Sends audio to Groq."],
+              ["cloud", "Cloud (recommended)", "Uploads the recording to your Supabase project and transcribes it with Whisper large. Most accurate, fast on any phone. Falls back to the phone when offline."],
+              ["whisper", "On this phone only", "Private and offline. Uses the base model built into the app."],
             ]}
           />
           {s.engine === "whisper" ? (
@@ -168,10 +180,7 @@ export function SettingsScreen() {
               </>)}
             </Card>
           ) : (
-            <label className="block space-y-1.5">
-              <span className="text-sm font-medium">Groq API key</span>
-              <input type="password" autoComplete="off" className="field" value={s.groqKey} onChange={(e) => saveSettings({ groqKey: e.target.value.trim() })} placeholder="gsk_…" />
-            </label>
+            <p className="text-xs text-muted">With no signal, the built-in model transcribes on the phone instead.</p>
           )}
           <label className="block space-y-1.5">
             <span className="text-sm font-medium">Language</span>
