@@ -1,5 +1,7 @@
+import { UserButton } from "@clerk/react";
 import { ArrowLeft, Moon, Settings, Sun } from "lucide-react";
 import { saveSettings, useSettings } from "../../services/settings";
+import { authOff } from "../../services/user";
 import { go } from "../router";
 import { Button } from "./Button";
 
@@ -25,6 +27,11 @@ export function Header({ back, title }: { back?: string; title?: string }) {
         <Button variant="secondary" size="icon" aria-label="Settings" onClick={() => go("/settings")}>
           <Settings className="size-5" />
         </Button>
+        {!authOff && (
+          <div className="grid size-11 place-items-center">
+            <UserButton />
+          </div>
+        )}
       </div>
     </header>
   );

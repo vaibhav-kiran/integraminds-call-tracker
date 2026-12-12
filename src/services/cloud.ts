@@ -1,3 +1,4 @@
+import { Capacitor } from "@capacitor/core";
 import { createClient, FunctionsHttpError, type Session } from "@supabase/supabase-js";
 import { SUPABASE } from "../config";
 import type { Call, Segment } from "../core/types";
@@ -49,7 +50,8 @@ async function pull(userId: string, callId: string, waitMs: number): Promise<Seg
 export async function cloudTranscribe(call: Call, language: string, onProgress: Progress): Promise<Segment[]> {
   const { user } = await session();
   onProgress("upload", 5);
-  const { path } = await Recorder.compress({ path: call.recordingFile! });
+  // Android shrinks WAV/AMR to AAC first; iPhone recordings are already compressed.
+  const { path } = Capacitor.getPlatform() === "android" ? await Recorder.compress({ path: call.recordingFile! }) : { path: call.recordingFile! };
   const ext = path.split(".").pop()!.toLowerCase();
   const blob = await readFileBlob(path, MIME[ext] ?? "application/octet-stream");
   const key = `${user.id}/${call.id}.${ext}`;

@@ -5,7 +5,7 @@ import { mergeForm, editField, prefillFromResume } from "../../core/extract/form
 import { buildNote } from "../../core/note";
 import { FIELDS, type Call, type Candidate, type Evaluation, type FieldKey, type Status } from "../../core/types";
 import { db, latestEvaluation, newId } from "../../db";
-import { ensurePermissions } from "../../native";
+import { ensurePermissions, isIOS } from "../../native";
 import { attachRecording, startCall } from "../../services/callFlow";
 import { runProcessing, useProcessing } from "../../services/processing";
 import { getSettings, recordsInApp, useSettings } from "../../services/settings";
@@ -205,6 +205,8 @@ function CallResult({ call, e }: { call: Call; e?: Evaluation }) {
       <Card className="space-y-4">
         <p className="text-sm text-muted">
           {new Date(call.startedAt).toLocaleString()} · {call.outcome === "not_connected" ? "Not connected" : call.outcome === "connected" ? `${Math.floor(call.durationS / 60)}m ${call.durationS % 60}s` : "In progress"}
+          {" · "}
+          <span className="font-medium text-ink">Called by {call.calledBy?.name ?? "unknown (before sign-in)"}</span>
         </p>
         {src && <audio controls src={src} className="w-full" aria-label="Call recording" />}
         {call.outcome === "connected" && !call.recordingFile && (
@@ -212,7 +214,9 @@ function CallResult({ call, e }: { call: Call; e?: Evaluation }) {
             <p className="text-sm">
               {call.audioBlocked
                 ? "This phone blocks apps from recording calls, so the app heard only silence. Turn on call recording in your phone's dialer and choose its folder in Settings › Recording. From then on, tap Record on the call screen and the app picks the file up after each call."
-                : settings.recorderFolder
+                : isIOS
+                  ? "iPhone doesn't let apps record calls. Attach the recording of this call (for example from Voice Memos or Files) and the app transcribes and scores it."
+                  : settings.recorderFolder
                   ? `No recording for this call was found in ${settings.recorderFolder.name}. Did you tap Record on the call screen? You can also attach the file below.`
                   : "No recording was found for this call."}
             </p>

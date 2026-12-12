@@ -10,8 +10,9 @@ import { fluency } from "../core/score/fluency";
 import { overall, screeningComment, suggestStatus } from "../core/score/overall";
 import type { Call, Candidate, FieldKey, Status } from "../core/types";
 import { db, latestEvaluation, newId } from "../db";
-import { phone, recorder, transcribe, type Progress } from "../native";
+import { isIOS, phone, recorder, transcribe, type Progress } from "../native";
 import { getSettings, recordsInApp, saveSettings } from "./settings";
+import { getCaller } from "./user";
 
 async function setStatus(candidateId: string, status: Status) {
   const c = await db.candidates.get(candidateId);
@@ -22,10 +23,10 @@ export async function startCall(candidate: Candidate): Promise<string> {
   const settings = getSettings();
   const id = newId();
   const startedAt = Date.now();
-  const inApp = recordsInApp(settings);
+  const inApp = !isIOS && recordsInApp(settings);
   // Recording starts before the number is dialled, so nothing at the start of the call is lost.
   const recordingStartedAt = inApp ? await recorder.start(id) : undefined;
-  await db.calls.add({ id, candidateId: candidate.id, startedAt, recordingStartedAt, durationS: 0, markers: [], notes: "" });
+  await db.calls.add({ id, candidateId: candidate.id, calledBy: getCaller(), startedAt, recordingStartedAt, durationS: 0, markers: [], notes: "" });
   await setStatus(candidate.id, "calling");
   if (settings.recorderFolder && !inApp) await recorder.remind(true);
   try {

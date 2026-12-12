@@ -5,7 +5,10 @@ import { cloudTranscribe } from "../services/cloud";
 import { FAKE_NO_RECORDING_KEY, FAKE_SECONDS_KEY, FAKE_SILENT_KEY, fakeRecording, fakeTranscript } from "./fakes";
 import { Call, Recorder, Whisper } from "./plugins";
 
-export const isNative = Capacitor.isNativePlatform();
+/** True in the Android app, where the Call, Recorder and Whisper plugins exist. */
+export const isNative = Capacitor.getPlatform() === "android";
+/** The iPhone app: calls go through the iPhone dialer, recordings are attached by hand, transcription runs in the cloud. */
+export const isIOS = Capacitor.getPlatform() === "ios";
 
 export interface PermissionStatus {
   calls: boolean;
@@ -35,8 +38,11 @@ export const phone = {
   async dial(number: string, speaker: boolean) {
     if (isNative) return Call.dial({ number, speaker });
     fakeDialedAt = Date.now();
+    if (isIOS) window.location.href = `tel:${number.replace(/[^\d+]/g, "")}`;
   },
   async outcome(number: string, since: number): Promise<number> {
+    // iOS has no call log for apps: the call lasted until the recruiter tapped End call.
+    if (isIOS) return Math.round((Date.now() - fakeDialedAt) / 1000);
     if (!isNative) {
       const forced = localStorage.getItem(FAKE_SECONDS_KEY);
       return forced ? Number(forced) : Math.max(120, Math.round((Date.now() - fakeDialedAt) / 1000));
@@ -52,6 +58,7 @@ export const phone = {
   },
   /** Ends the live call. Returns false when Android refuses (then the user hangs up on the phone). */
   async hangUp() {
+    if (isIOS) return false;
     if (!isNative) return true;
     return (await Call.hangUp().catch(() => ({ ended: false }))).ended;
   },
@@ -87,6 +94,7 @@ export const recorder = {
 export type Progress = (stage: string, pct: number) => void;
 
 export async function transcribe(call: CallRecord, settings: Settings, questions: Question[], onProgress: Progress): Promise<Segment[]> {
+  if (isIOS) return cloudTranscribe(call, settings.language, onProgress);
   if (!isNative) return fakeTranscript(call, questions);
   if (settings.engine === "cloud") {
     try {

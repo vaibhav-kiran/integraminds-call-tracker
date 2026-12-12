@@ -84,6 +84,7 @@ test("full screening journey with fake call and transcript", async ({ page }) =>
   await expect(page.locator("#f-wfoFlexibility")).toHaveValue("Yes, 3 days a week");
   await expect(page.locator("#f-workMode")).toHaveValue("Not discussed");
   await expect(page.locator("#f-preferredLocation")).toHaveValue("Not discussed");
+  await expect(page.getByText("Called by Test recruiter")).toBeVisible();
   await expect(page.getByText(/words\/min/)).toBeVisible();
   await expect(page.getByText(/Matched: soft skills, corporate training\. Missing: excel/)).toBeVisible();
 

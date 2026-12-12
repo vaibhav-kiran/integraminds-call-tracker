@@ -13,3 +13,7 @@ android/app/src/main/cpp/whisper.cpp
 android/app/.cxx
 android/app/src/main/assets/models
 .idea
+.env.local
+.env.*.local
+.clerk
+/build

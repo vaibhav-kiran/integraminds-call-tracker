@@ -67,7 +67,7 @@ export function JobScreen({ jobId }: { jobId: string }) {
             </div>
             {rows?.length === 0 && <Card className="text-center text-sm text-muted">No candidates yet. Upload CSV, Excel, PDF or Word resumes, or add one manually.</Card>}
             <ul className="space-y-2">
-              {visible.map(({ c, e }) => (
+              {visible.map(({ c, e, call }) => (
                 <li key={c.id}>
                   <a href={`#/candidate/${c.id}`} className="block rounded-3xl">
                     <Card className="flex items-center gap-3 p-4">
@@ -80,6 +80,11 @@ export function JobScreen({ jobId }: { jobId: string }) {
                           {c.profile.location && <><MapPin className="size-3" />{c.profile.location} · </>}
                           {c.profile.years !== undefined ? `${c.profile.years} yrs` : "Experience unknown"}
                         </p>
+                        {call?.calledBy && (
+                          <p className="truncate text-xs text-muted">
+                            Called by {call.calledBy.name} · {new Date(call.startedAt).toLocaleDateString()}
+                          </p>
+                        )}
                       </div>
                       <div className="flex flex-col items-end gap-1">
                         <StatusChip status={c.status} />

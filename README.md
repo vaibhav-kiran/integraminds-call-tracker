@@ -19,3 +19,17 @@ cd android && ./gradlew assembleDebug
 
 ## Install on a phone
 Copy the APK to the phone, open it from the file manager, and allow **Install unknown apps** for the file manager when asked.
+
+## Sign-in (Clerk)
+
+Every recruiter signs in on first launch. Each call stores who placed it, shown as "Called by …" on the candidate page and in the job's candidate list.
+
+- `VITE_CLERK_PUBLISHABLE_KEY` lives in `.env` (public key, safe to commit). `CLERK_SECRET_KEY` stays in `.env.local`, which git ignores, and is never used by the app.
+- Use email or phone sign-in inside the apps: Google blocks its sign-in page inside app web views.
+- Automated tests build with `VITE_AUTH_OFF=1` and run as "Test recruiter".
+
+## iPhone app
+
+`scripts/ios.sh` builds the web app, syncs it into `ios/` and opens Xcode. `scripts/ios.sh run` launches on a simulator or a connected iPhone; `TEAM_ID=… scripts/ios.sh archive` makes an archive for TestFlight.
+
+On iPhone the app calls through the iPhone dialer. iOS does not let apps record calls or read the call log, so after the call you attach the recording on the candidate page; the call length is the time until you tap End call. Transcription runs in the cloud (Supabase + Groq), then the form fills and scoring works as on Android.

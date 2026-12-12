@@ -79,6 +79,8 @@ export interface Marker {
 export interface Call {
   id: string;
   candidateId: string;
+  /** The signed-in recruiter who placed the call. */
+  calledBy?: { id: string; name: string; email?: string };
   startedAt: number;
   connectedAt?: number;
   durationS: number;
